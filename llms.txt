@@ -1,0 +1,97 @@
+# RustCMS 0.16.0
+
+> Rust framework for admin panels and headless CMS backends. The guide of this version, one Markdown file per page; all of them in one file: https://irisvn.github.io/RustCMS/llms-full.txt
+
+## Start here
+
+- [Introduction](https://irisvn.github.io/RustCMS/md/introduction.md): RustCMS is a Rust framework for admin panels, back-offices and headless CMS backends.
+- [Release notes](https://irisvn.github.io/RustCMS/md/release-notes.md): RustCMS is in pre-release.
+- [Upgrade guide](https://irisvn.github.io/RustCMS/md/upgrade.md): No migration of the framework and no change to the API: rustcms upgrade, then build.
+
+## Getting started
+
+- [Installation](https://irisvn.github.io/RustCMS/md/getting-started/installation.md): Install the rustcms command, create an application with it, and sign in to its admin panel.
+- [Configuration](https://irisvn.github.io/RustCMS/md/getting-started/configuration.md): Configuration is read once, when a command starts, from config/*.toml, .env and the environment.
+- [Directory structure](https://irisvn.github.io/RustCMS/md/getting-started/directory-structure.md): A RustCMS application is one Cargo package laid out like a Laravel application: the same folder names, inside src/ (Rust modules live there).
+- [Deployment](https://irisvn.github.io/RustCMS/md/getting-started/deployment.md): An application builds into one binary holding the HTTP server, every console command, the admin panel, queue workers, the scheduler and your translations.
+- [AI agents](https://irisvn.github.io/RustCMS/md/getting-started/ai-agents.md): An application created by rustcms new carries a kit for AI coding agents (Claude Code, Codex, Cursor and others that read AGENTS.md).
+
+## Architecture concepts
+
+- [Request lifecycle](https://irisvn.github.io/RustCMS/md/architecture/lifecycle.md): What happens between running your binary and your handler answering a request: which commands load what, the order in which serve starts, the layers every request goes through, and how the server s...
+- [Service providers & container](https://irisvn.github.io/RustCMS/md/architecture/providers.md): A provider is a unit of setup, as in Laravel: it binds services and adds routes, commands, jobs and schedules while the application is assembled, then optionally checks or prepares things once the ...
+
+## The basics
+
+- [Routing](https://irisvn.github.io/RustCMS/md/basics/routing.md): Your application's JSON API is a list of routes in src/routes/api.rs.
+- [Validation & pagination](https://irisvn.github.io/RustCMS/md/basics/validation.md): Three extractors handle what an API route reads from a request: Validated<T> parses and checks a JSON body, Pagination reads ?page and ?per_page, and Throttle<N> limits how often a user calls the r...
+- [Errors](https://irisvn.github.io/RustCMS/md/basics/errors.md): Handlers return AppResult<T> (Result<T, AppError>).
+- [Database & migrations](https://irisvn.github.io/RustCMS/md/basics/database.md): RustCMS stores everything in one SQL database through SeaORM 2.0.
+- [Console](https://irisvn.github.io/RustCMS/md/basics/console.md): Your application's binary is also its console, like Laravel's artisan: the same executable serves HTTP, runs migrations and seeders, works the queue and runs your own commands.
+- [Testing](https://irisvn.github.io/RustCMS/md/basics/testing.md): rustcms-testing runs your application in tests: each test gets its own database, and requests go through the full router (middleware, guards, CSRF) without opening a socket.
+
+## Security
+
+- [Authentication](https://irisvn.github.io/RustCMS/md/security/authentication.md): AuthProvider (registered by rustcms new) decides who makes each request.
+- [Roles & permissions](https://irisvn.github.io/RustCMS/md/security/authorization.md): Permissions decide what a signed-in user may do.
+- [Credential revocation](https://irisvn.github.io/RustCMS/md/security/revocation.md): What stops working when, for every kind of credential: admin sessions, API tokens and JWT sign-ins.
+- [Production checklist](https://irisvn.github.io/RustCMS/md/security/production.md): Go through this list before the first deploy, and again when you add instances, Redis, S3 or mail.
+
+## Admin panel
+
+- [Overview](https://irisvn.github.io/RustCMS/md/admin/overview.md): The admin panel is a single-page application that lists, shows and edits the records of your resources, like a Filament panel.
+- [Dashboard](https://irisvn.github.io/RustCMS/md/admin/dashboard.md): The panel's home page shows widgets above the cards of the resources: counts, charts and the latest records of a resource.
+- [Resources](https://irisvn.github.io/RustCMS/md/admin/resources.md): A resource puts one SeaORM entity in the admin panel, like a Filament resource.
+- [Forms](https://irisvn.github.io/RustCMS/md/admin/forms.md): form() describes how a resource's create, edit and record pages lay out its fields: which input edits each field, in which sections, tabs or columns.
+- [Infolists](https://irisvn.github.io/RustCMS/md/admin/infolists.md): infolist() describes a record's view page: which values it shows and how, in the same sections, grids, tabs and splits as forms.
+- [Tables](https://irisvn.github.io/RustCMS/md/admin/tables.md): table() describes a resource's list page: its columns, filters and default sort.
+- [Actions](https://irisvn.github.io/RustCMS/md/admin/actions.md): An action is an operation on records other than create, edit and delete: publish, move, enroll, send.
+- [Authorization](https://irisvn.github.io/RustCMS/md/admin/authorization.md): The admin panel is deny by default.
+- [Relationships](https://irisvn.github.io/RustCMS/md/admin/relationships.md): A record's page can list the records of another resource that belong to it, and link records through a pivot table:
+- [Import and export](https://irisvn.github.io/RustCMS/md/admin/import-export.md): A resource can be exported as CSV (the list as the user sees it, in a file a spreadsheet opens) and imported from CSV files.
+- [Media, uploads & rich text](https://irisvn.github.io/RustCMS/md/admin/media.md): The media library stores uploaded files (images and PDFs) and lets records and settings reference them.
+- [Custom fields](https://irisvn.github.io/RustCMS/md/admin/custom-fields.md): When none of the built-in inputs fits (a color swatch, a map, a code editor), an application can ship its own form input: a widget written in plain JavaScript, loaded by the panel from an extension...
+- [Virtual fields](https://irisvn.github.io/RustCMS/md/admin/virtual-fields.md): Some data edited with a record has no column of its own and does not fit a repeater: a question's answers, a category's highlights, a product's variants, whose shape and rules depend on other fields.
+- [Customizing the panel](https://irisvn.github.io/RustCMS/md/admin/customizing.md): Beyond resources and settings, an application can add its own pages, put content beside records (slots), draw table cells its own way and change the panel's look (theme and branding).
+- [Theming and branding](https://irisvn.github.io/RustCMS/md/admin/theming.md): The panel's look is set in two layers.
+- [React pages](https://irisvn.github.io/RustCMS/md/admin/react-pages.md): A page, a slot or a cell can be a React component that renders inside the panel: on its React, its React Query client, its UI kit, theme, language and router.
+- [Admin routes](https://irisvn.github.io/RustCMS/md/admin/admin-routes.md): Resources cover database rows.
+- [Realtime: events and WebSocket](https://irisvn.github.io/RustCMS/md/admin/realtime.md): A panel page can show live data (stats, logs, progress) through server-sent events, and talk both ways (terminals, consoles) through a WebSocket, from an admin route.
+- [Users, roles & account](https://irisvn.github.io/RustCMS/md/admin/users-roles.md): The panel has built-in System pages for the admin guard: Users, shown to users with users.view_any, and Roles, shown with roles.view_any.
+- [Languages (i18n)](https://irisvn.github.io/RustCMS/md/admin/i18n.md): The admin panel speaks English and Vietnamese (en, vi).
+- [Settings](https://irisvn.github.io/RustCMS/md/admin/settings.md): Settings are values your application reads at run time and administrators change in the panel: a site name, whether enrolments are open, an SMTP password.
+
+## APIs
+
+- [API authentication](https://irisvn.github.io/RustCMS/md/api/authentication.md): Everything outside the admin path uses the API guard.
+
+## Digging deeper
+
+- [Encrypted columns](https://irisvn.github.io/RustCMS/md/digging-deeper/encryption.md): A secret in one of your tables (an API token, a service's environment variables, registry credentials) is stored as an Encrypted<T>.
+- [File storage](https://irisvn.github.io/RustCMS/md/digging-deeper/storage.md): StorageProvider binds the configured storage: a local directory, or a private S3-compatible bucket.
+- [Several instances](https://irisvn.github.io/RustCMS/md/digging-deeper/instances.md): One instance needs nothing more.
+- [Audit log](https://irisvn.github.io/RustCMS/md/digging-deeper/audit-log.md): RustCMS records who changed what, and from where, in the audit_logs table (created by rustcms migrate).
+- [Queues](https://irisvn.github.io/RustCMS/md/digging-deeper/queues.md): Work that should not hold up a request (sending mail, building an export, calling another service) goes into a job.
+- [Scheduling](https://irisvn.github.io/RustCMS/md/digging-deeper/scheduling.md): Periodic work (reconcile every minute, prune every night, a daily digest) is declared on the application with app.schedule and run by rustcms serve.
+- [Mail](https://irisvn.github.io/RustCMS/md/digging-deeper/mail.md): Mail is rendered from templates and sent by the driver set in [mail].
+
+## Operations
+
+- [Running the queue](https://irisvn.github.io/RustCMS/md/operations/queue.md): Mails, exports, imports, invitations, scheduled jobs and your own jobs run on the database queue (Queues).
+- [Retention](https://irisvn.github.io/RustCMS/md/operations/retention.md): RustCMS deletes expired data on its own, once per period, in background passes.
+- [Backup and restore](https://irisvn.github.io/RustCMS/md/operations/backup-restore.md): A backup is three things, taken at the same point in time:
+- [Rotating APP_KEY](https://irisvn.github.io/RustCMS/md/operations/app-key.md): APP_KEY keys:
+- [Running mail](https://irisvn.github.io/RustCMS/md/operations/mail.md): What to check and what to do when mail does not arrive.
+
+## Examples
+
+- [An LMS back office](https://irisvn.github.io/RustCMS/md/examples/lms.md): examples/lms is a small learning-management back office built on RustCMS: courses with a capacity and an instructor, their lessons, learners and enrollments run by staff and instructors, and the sc...
+
+## Reference
+
+- [CLI](https://irisvn.github.io/RustCMS/md/reference/cli.md)
+- [Database schema](https://irisvn.github.io/RustCMS/md/reference/database-schema.md): The framework's migrations create the tables below.
+- [Admin API](https://irisvn.github.io/RustCMS/md/reference/admin-api.md): The admin panel talks to the server through a JSON API under <admin_path>/api (default /admin/api).
+- [Error codes](https://irisvn.github.io/RustCMS/md/reference/error-codes.md): Every standard application error the framework answers has a stable code, and every validation message has one too.
+- [Wire format](https://irisvn.github.io/RustCMS/md/reference/wire-format.md): How values travel as JSON between RustCMS and its clients: the admin panel's API, values given to custom widgets, and the JSON that make:api generates.
+- [Limitations](https://irisvn.github.io/RustCMS/md/reference/limitations.md): What RustCMS does not do yet, the fixed limits it enforces, and behaviours to know before relying on it.
