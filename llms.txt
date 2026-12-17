@@ -1,4 +1,4 @@
-# RustCMS 0.17.0
+# RustCMS 0.18.0
 
 > Rust framework for admin panels and headless CMS backends. The guide of this version, one Markdown file per page; all of them in one file: https://irisvn.github.io/RustCMS/llms-full.txt
 

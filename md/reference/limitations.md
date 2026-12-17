@@ -12,7 +12,11 @@ does not surprise you in production.
   records with more than 100 links; belongs-to-many to the same resource, two
   relations over one pivot table, or to a resource declaring `lock_parent`.
 - Excel files; dashboard widgets with sums or averages (widgets count or list
-  records); charts in time zones other than UTC.
+  records).
+- The rare historic days whose midnight, in the panel's time zone, fell inside
+  a change of the clocks that began the evening before: the day starts as late
+  as the change is long (01:00 for a change from 23:30 to 00:30), so its first
+  minutes count in the day before.
 - Email verification flows (invitations mark the address verified).
 - Mail rate limits shared between instances (`max_per_minute` counts per
   process); DKIM signing; attachments.

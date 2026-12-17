@@ -89,7 +89,10 @@ schema's `abilities.export` says whether the current user has it.
   Encrypted fields are never exported.
 - Values in the [wire format](https://irisvn.github.io/RustCMS/reference/wire-format.html): 64-bit integers
   and decimals as written, booleans `true` / `false`, JSON as its text. An
-  empty cell is `null`, `""` an empty text.
+  empty cell is `null`, `""` an empty text. Instants are RFC 3339 with the
+  offset of the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) (`Z` without one):
+  the same instant, read back by an import as it is. The file is named
+  `posts-YYYY-MM-DD.csv`, today in that zone.
 - Text that a spreadsheet would run as a formula (starting with `=`, `+`,
   `-`, `@`, also after spaces, or with a tab or line break) is written with a
   leading `'`. Numbers and dates are written as they are. Such a cell keeps

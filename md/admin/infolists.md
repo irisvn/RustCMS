@@ -106,7 +106,7 @@ a [computed value](https://irisvn.github.io/RustCMS/admin/infolists.html#compute
 | `RepeatableEntry` | a JSON field holding rows ([repeaters](https://irisvn.github.io/RustCMS/admin/forms.html#repeaters)), or with `relationship()` a has-many relation's records | `schema(components![…])`: the entries of each row; `relationship()`, `limit(n)` |
 
 - **Dates and times** follow the field's kind: dates in the user's language,
-  instants in their time zone. `date_format("d MMMM yyyy")` on the entry of a
+  instants in the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) (the user's without one). `date_format("d MMMM yyyy")` on the entry of a
   date field, or the panel's pattern, writes them as a
   [date format](https://irisvn.github.io/RustCMS/admin/tables.html#date-formats) says (not on computed values, row
   keys or panel pages' data, which have no declared kind).

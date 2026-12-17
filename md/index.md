@@ -1,6 +1,6 @@
-# RustCMS 0.17.0
+# RustCMS 0.18.0
 
-The developer guide of RustCMS 0.17.0: https://irisvn.github.io/RustCMS/
+The developer guide of RustCMS 0.18.0: https://irisvn.github.io/RustCMS/
 
 ## Start here
 

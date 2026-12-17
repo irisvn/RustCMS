@@ -1,4 +1,4 @@
-# RustCMS 0.17.0
+# RustCMS 0.18.0
 
 # Introduction
 
@@ -184,8 +184,30 @@ RustCMS is pre-1.0: APIs may change between minor versions; the
 
 Source: https://irisvn.github.io/RustCMS/release-notes.html
 
-RustCMS is in pre-release. The current version is **0.17.0**; 0.1.0-alpha.0
+RustCMS is in pre-release. The current version is **0.18.0**; 0.1.0-alpha.0
 was the first published one.
+
+## 0.18.0
+
+Read the [upgrade guide](https://irisvn.github.io/RustCMS/upgrade.html#from-0170-to-0180) first: no migration,
+one change to the API (`DynResource::counted` takes the panel's zone).
+Contributed by @giangittb112000.
+
+- **The panel's time zone**: `AdminProvider::timezone("Asia/Ho_Chi_Minh")`
+  shows, enters and filters date-times in that zone (lists, record pages,
+  forms, date filters, the audit log), counts the dashboard's days in it and
+  writes its offset in CSV exports. The database and the API keep UTC; without
+  it nothing changes ([time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone)).
+- **Filter defaults and date presets**: a list can open already filtered
+  (`TableFilter::default`, e.g. this year's posts), and a date range filter
+  has quick-range buttons (`presets`). A list the user cleared stays cleared
+  ([default values](https://irisvn.github.io/RustCMS/admin/tables.html#default-values),
+  [date presets](https://irisvn.github.io/RustCMS/admin/tables.html#date-presets)).
+- **Image columns**: `ImageColumn::make("cover")` shows a media field's
+  images in lists; a click opens the image viewer
+  ([images](https://irisvn.github.io/RustCMS/admin/tables.html#images)).
+- **Security**: serde_json 1.0.157, lettre 0.11.26 and serde 1.0.230, for
+  advisories in JSON parsing and in sending mail.
 
 ## 0.17.0
 
@@ -771,6 +793,24 @@ Source: https://irisvn.github.io/RustCMS/upgrade.html
 
    To upgrade to another version than the command's, install that command
    first (`rustcms self-update --version vX.Y.Z`).
+
+## From 0.17.0 to 0.18.0
+
+No migration. One change to the API: `DynResource::counted` takes the panel's
+zone, `&PanelZone` (`rustcms_admin::PanelZone`). Only code implementing
+`DynResource` itself is affected (the engine implements it for resources);
+pass the zone on, or `&PanelZone::default()` for UTC days as before. Code
+matching `exports::CellKind`, `ColumnType`, or building `ColumnSchema` or
+`FilterSchema` by hand meets their new variant and fields.
+
+Nothing changes until the panel names a zone: add
+`.timezone("Asia/Ho_Chi_Minh")` to `AdminProvider` to show and enter
+date-times in it ([time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone)). Dashboard
+comparisons (`compare_last_days`) now count calendar days of the zone. A
+repeater's row inputs may no longer be named with a leading `~` (checked at
+boot). The SDK's `VERSION` is 0.18.0 and its `ui` stays 6. **Rollback:**
+install 0.17.0 again and remove `timezone`, filter `default`/`presets` and
+`ImageColumn` from the code.
 
 ## From 0.16.0 to 0.17.0
 
@@ -1545,7 +1585,7 @@ then resolves its dependencies (`Cargo.lock`). Its `Cargo.toml` depends on the
 RustCMS-Core tag of the command's version:
 
 ```toml
-rustcms = { git = "https://github.com/irisvn/RustCMS-Core", tag = "v0.17.0" }
+rustcms = { git = "https://github.com/irisvn/RustCMS-Core", tag = "v0.18.0" }
 ```
 
 | Option | |
@@ -2286,7 +2326,7 @@ Optional features are enabled on the `rustcms` dependency:
 | `mail` | on | [mail](https://irisvn.github.io/RustCMS/digging-deeper/mail.html): SMTP, templates, the Mail settings page |
 
 ```toml
-rustcms = { git = "https://github.com/irisvn/RustCMS-Core", tag = "v0.17.0", features = ["redis", "s3"] }
+rustcms = { git = "https://github.com/irisvn/RustCMS-Core", tag = "v0.18.0", features = ["redis", "s3"] }
 ```
 
 Keep the tag your application already uses (`rustcms upgrade` sets it) when
@@ -6283,6 +6323,8 @@ pub fn provider() -> AdminProvider {
         .brand("demo")
         // The site's name, once set in Settings → Site (runtime branding).
         .branding(crate::admin::branding::SiteBranding)
+        // Instants are shown, entered and filtered in this zone (the database keeps UTC).
+        .timezone("Asia/Ho_Chi_Minh")
         .media()
         .media_hook(crate::admin::media_hooks::MediaChanges)
         // Collections sort the library: files uploaded through a field that
@@ -6372,6 +6414,8 @@ pub fn provider() -> AdminProvider {
 | `extension_script_v2(name, js, requires)` | a script built with the SDK ([React pages](https://irisvn.github.io/RustCMS/admin/react-pages.html)) |
 | `extension_timeout(duration)` | how long the panel waits for each extension script: 1 to 60 seconds, default 10 |
 | `translations(locale, toml)` | your labels in another language ([i18n](https://irisvn.github.io/RustCMS/admin/i18n.html)) |
+| `date_format(pattern)`, `datetime_format(pattern)` | how dates and date-times are shown ([date formats](https://irisvn.github.io/RustCMS/admin/tables.html#date-formats)) |
+| `timezone(name)` | the IANA [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) instants are shown, entered and filtered in (`"Asia/Ho_Chi_Minh"`) |
 
 The panel itself is written in English (`en`) and Vietnamese (`vi`); a locale
 in `app.locales` outside these stops the boot.
@@ -6595,8 +6639,8 @@ Widget::stat("published", "posts").label("Published").filter("published", Filter
 
 | Widget | Shows |
 |---|---|
-| `Widget::stat(name, resource)` | how many records the user may list; with `compare_last_days(days, date)` (1 to 3,660 days), those whose `date` is in the last `days`, against the `days` before |
-| `Widget::chart(name, resource, date)` | records per `Bucket::Day` (default), `Week` (ISO, from Monday) or `Month`, by the date field `date`, for the `last(n)` buckets (1 to 60, default 14), in UTC |
+| `Widget::stat(name, resource)` | how many records the user may list; with `compare_last_days(days, date)` (1 to 3,660 days), those whose `date` is in the last `days`, against the `days` before (calendar days of the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone): across a change of the clocks, a day ago is the same time yesterday) |
+| `Widget::chart(name, resource, date)` | records per `Bucket::Day` (default), `Week` (ISO, from Monday) or `Month`, by the date field `date`, for the `last(n)` buckets (1 to 60, default 14), in days of the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) (UTC without one) |
 | `Widget::recent(name, resource)` | the first `limit(n)` records (1 to 20, default 5) of the list in `sort` order (default: the table's `default_sort`), with `columns`, shown as the resource shows them (option labels, the table column's custom cell or badge, dates as the table shows them, related records by title) |
 
 Every widget also takes:
@@ -6625,8 +6669,11 @@ list's own query (its scope's joins and `DISTINCT` hold). When it decides per
 record, and for dated counts on SQLite, whose dates are text, each candidate
 is read back and checked, at most 10,000. Beyond that the widget says
 *too many records* instead of a wrong number: narrow it with a filter.
-Trashed records are never counted. Over a date-only field, periods are whole
-UTC days: "the last 30 days" are today and the 29 days before.
+Trashed records are never counted. Days are those of the panel's
+[time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone), UTC without one: a chart's buckets start at
+its midnights, and dates and local date-times (which have no zone) are
+compared with its clock. Over a date-only field, periods are whole days: "the
+last 30 days" are today and the 29 days before.
 
 ## Checked at boot
 
@@ -6648,7 +6695,8 @@ These stop the boot with a message naming the widget:
 | GET | `/admin/api/dashboard/widgets/{name}` | `{kind: "stat", value, previous?}`, `{kind: "chart", buckets: [{start, count}]}`, `{kind: "recent", columns, records}` or `{kind: "too_many"}` |
 
 - Counts are integer strings. A chart bucket's `start` is its first day,
-  `YYYY-MM-DD` in UTC; buckets come oldest first.
+  `YYYY-MM-DD` in the panel's time zone (UTC without one); buckets come
+  oldest first.
 - A recent record is `{key, title?, values, data}`: `values` holds the text
   of each column, `data` the values in wire format (readable fields only).
   Columns are `{name, label, valueType?, options?, column?}`.
@@ -7283,7 +7331,7 @@ fn form() -> Form {
 | `SelectInput` | static `.options([(value, label)])`, options [computed on the server](https://irisvn.github.io/RustCMS/admin/forms.html#options-computed-on-the-server), or the records of a `belongs_to` field |
 | `Toggle`, `Checkbox` | booleans (three states when nullable) |
 | `CheckboxList` | a JSON list of option values (`.options(…)`) |
-| `DatePicker`, `DateTimePicker` | dates, local date-times and instants (only instants are edited in UTC, local date-times as stored; shown on the record's page in the user's language, instants in their time zone, which is named) |
+| `DatePicker`, `DateTimePicker` | dates, local date-times and instants (instants are edited in the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone), else in UTC, local date-times as stored; shown on the record's page in the user's language, instants in the panel's time zone, else the user's, which is named) |
 | `Hidden` | a value the user does not edit |
 | `KeyValue` | a JSON object of text values ([below](https://irisvn.github.io/RustCMS/admin/forms.html#key-value)) |
 | `FileUpload`, `RichEditor` | [media and rich text](https://irisvn.github.io/RustCMS/admin/media.html) |
@@ -7905,7 +7953,9 @@ Repeater::make("faq")
   an RFC 3339 instant for `DateTimePicker`, an object of text for `KeyValue`,
   any JSON for `CustomInput`, a file id (a list with `.multiple`) for
   `FileUpload`, a document for `RichEditor`, and a list for a nested
-  `Repeater` (three deep at most). Empty inputs are left out of the row.
+  `Repeater` (three deep at most). Empty inputs are left out of the row. A
+  row's input names do not start with `~` (the panel keeps its own data
+  there; the boot stops otherwise).
 - **Files and documents in rows** are checked as a field's on every write:
   each file must be in the media library, visible to the user, of an accepted
   type and size; a document is checked as rich text, and its images as files.
@@ -8361,7 +8411,7 @@ a [computed value](https://irisvn.github.io/RustCMS/admin/infolists.html#compute
 | `RepeatableEntry` | a JSON field holding rows ([repeaters](https://irisvn.github.io/RustCMS/admin/forms.html#repeaters)), or with `relationship()` a has-many relation's records | `schema(components![…])`: the entries of each row; `relationship()`, `limit(n)` |
 
 - **Dates and times** follow the field's kind: dates in the user's language,
-  instants in their time zone. `date_format("d MMMM yyyy")` on the entry of a
+  instants in the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) (the user's without one). `date_format("d MMMM yyyy")` on the entry of a
   date field, or the panel's pattern, writes them as a
   [date format](https://irisvn.github.io/RustCMS/admin/tables.html#date-formats) says (not on computed values, row
   keys or panel pages' data, which have no declared kind).
@@ -8586,7 +8636,7 @@ sort. Like the form, it is presentation only: which records and fields a
 user sees is decided by the scope, the policy and the field rules, on the
 server.
 
-![The demo's posts list with its filters open](https://irisvn.github.io/RustCMS/img/admin/tables-posts-filters.webp)
+![The demo's posts list with its filters open: this year's posts by default, quick ranges under Published at](https://irisvn.github.io/RustCMS/img/admin/tables-posts-filters.webp)
 *The demo application: the posts list.*
 
 ## Quick start
@@ -8617,6 +8667,8 @@ fn table() -> Table {
     Table::new()
         .columns(vec![
             TextColumn::make("title"),
+            // The cover from the media library; a click opens the viewer.
+            ImageColumn::make("cover").hide_below(Breakpoint::Sm),
             TextColumn::make("category_id").hide_below(Breakpoint::Md),
             BooleanColumn::make("published"),
             // In the user's time zone; month names in their language.
@@ -8625,7 +8677,7 @@ fn table() -> Table {
         .filters(vec![
             TernaryFilter::make("published"),
             SelectFilter::make("category_id"),
-            DateRangeFilter::make("published_at"),
+            DateRangeFilter::make("published_at").default(DateRange::this_year()),
         ])
         .default_sort("-published_at")
 }
@@ -8657,6 +8709,7 @@ fn table() -> Table {
 | `BadgeColumn` | a badge, `.color(value, color)` per value (`primary`, `info`, `success`, `warning`, `danger`, `gray`; any other name shows gray), [option labels](https://irisvn.github.io/RustCMS/admin/tables.html#option-labels); a list (a checkbox list's values) as one badge per value |
 | `BooleanColumn` | a check mark |
 | `DateColumn` | dates and times: instants in the user's language and time zone; dates as `YYYY-MM-DD`, local date-times as `YYYY-MM-DD HH:MM`; or with a [date format](https://irisvn.github.io/RustCMS/admin/tables.html#date-formats) |
+| `ImageColumn` | the images of a [media field](https://irisvn.github.io/RustCMS/admin/media.html#media-fields), which open the [image viewer](https://irisvn.github.io/RustCMS/admin/media.html#the-image-viewer) ([images](https://irisvn.github.io/RustCMS/admin/tables.html#images)) |
 
 Every column takes `.label("…")` (default: the field's label, or its name in
 words), `.hide_below(…)` ([narrow screens](https://irisvn.github.io/RustCMS/admin/tables.html#narrow-screens)), and
@@ -8672,6 +8725,36 @@ Values in `.color(…)` are compared as the API sends them: an `i64` or a
 decimal column's values are strings (`.color("2", "danger")`; an integer such as
 `.color(2, "danger")` is read as that string), as a select's options. A value
 the column cannot hold refuses to boot.
+
+### Images
+
+```rust
+ImageColumn::make("cover"),                          // a media() field
+ImageColumn::make("gallery").size(56).limit(4),      // a media_list() field
+```
+
+An image column shows a `media()` field's image, or the first images of a
+`media_list()` field followed by `+n` for the others. `.size(px)` sets their
+side (16 to 160, default 40), `.limit(n)` how many of a list are shown (1 to
+10, default 3). A click on an image opens the [image
+viewer](https://irisvn.github.io/RustCMS/admin/media.html#the-image-viewer) over the images the cell shows, without
+opening the record, unless the field's `FileUpload` has
+`.preview(false)`. On the dashboard's recent records, the column shows one
+small image. A file that does not load (not an image, deleted, or not visible
+to the user, as on the [Media page](https://irisvn.github.io/RustCMS/admin/media.html#whose-files-a-user-sees)) is a
+gray box, with no other request. The column is not sortable or searchable and
+takes no options, color, date format or custom cell.
+
+Images are loaded lazily, as the rows come into view, at their full size (no
+thumbnails) and count toward the 600 [downloads](https://irisvn.github.io/RustCMS/admin/media.html#downloads) a user
+may make per minute: a list with an image column shows at most 25 rows a
+page, and a small `limit` keeps a page light. Only media ids (UUIDs) are
+loaded; another stored value shows nothing.
+
+The demo's posts list shows each post's cover (in the [full
+example](https://irisvn.github.io/RustCMS/admin/tables.html#full-example)):
+
+![The demo's posts list: a Cover column with a small image for the five newest posts](https://irisvn.github.io/RustCMS/img/admin/tables-image-column.webp)
 
 ### Option labels
 
@@ -8707,8 +8790,9 @@ options.
 
 `.date_format(pattern)` on the column of a date, local date-time or instant
 field shows its values with `pattern`; the demo's posts above use
-`"MMM d, yyyy, h:mm a"`. Instants are shown in the user's time zone, dates and
-local date-times as they are; month and weekday names, and AM/PM, are in the
+`"MMM d, yyyy, h:mm a"`. Instants are shown in the panel's
+[time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) (the user's without one), dates and local date-times
+as they are; month and weekday names, and AM/PM, are in the
 user's language.
 
 ![The demo's posts table: the Published at column as Nov 22, 2026, 7:34 AM](https://irisvn.github.io/RustCMS/img/admin/tables-date-format.webp)
@@ -8746,6 +8830,38 @@ time zone: it may not hold `z` (a column or entry of an instant may).
 Without either, dates show as in the table above. Entries of the view page
 take the same patterns ([infolists](https://irisvn.github.io/RustCMS/admin/infolists.html#entries)).
 
+### Time zone
+
+Instants (`timestamp with time zone` fields) are stored in UTC. Give the panel
+a time zone to show, enter and filter them in it, whoever opens the panel and
+wherever:
+
+```rust [src/providers/admin_panel_provider.rs]
+// Instants are shown, entered and filtered in this zone (the database keeps UTC).
+.timezone("Asia/Ho_Chi_Minh")
+```
+
+![The demo's post form: Published at in the panel's time zone, named GMT+7 next to the input](https://irisvn.github.io/RustCMS/img/admin/forms-post-tabs.webp)
+
+| | Without a time zone | With `timezone("Asia/Ho_Chi_Minh")` |
+|---|---|---|
+| Lists, record pages, history, queue, schedules | the browser's zone | the panel's |
+| Forms (`DateTimePicker`) | UTC (the input says so) | the panel's (the input names it, `GMT+7`) |
+| Date filters | days of the browser's zone | days of the panel's |
+| The audit log's From and To | date-times of the browser's zone | date-times of the panel's |
+| Dashboard charts and compared periods | days of UTC | days of the panel's |
+| CSV exports | `2026-12-13T02:00:00Z` | `2026-12-13T09:00:00+07:00` (the same instant) |
+
+The name is an IANA time zone (`Europe/Berlin`, `America/New_York`, `UTC`);
+another stops the boot. Where the clocks change, a time they skip is entered
+as the time after the change and a time they repeat as its first occurrence.
+Dates and local date-times have no zone and are never shifted. The API and
+the database keep instants in UTC (the [wire format](https://irisvn.github.io/RustCMS/reference/wire-format.html)).
+Saving an edit sends only the fields the user changed, and the rows of a
+repeater send back their untouched instants as they were stored (the second
+of a repeated hour, fractions of a second). An export writes in UTC the rare
+instants whose offset has seconds (local mean times before 1900 or so).
+
 ### Counts
 
 Two columns show a number instead of the value, as Filament's `counts()`:
@@ -8782,7 +8898,7 @@ fn table() -> Table {
 |---|---|---|
 | `SelectFilter` | the user picks one of `.options([(value, "Label"), …])`, or a record of the `belongs_to` target (searched in the target) | `filter[field][in]` |
 | `TernaryFilter` | yes / no / any | `filter[field][eq]` |
-| `DateRangeFilter` | from / until | dates: `filter[field][gte]`, `filter[field][lte]`; date-times: `gte` the start of the first day and `lt` the start of the day after the last (instants in the browser's time zone) |
+| `DateRangeFilter` | from / until | dates: `filter[field][gte]`, `filter[field][lte]`; date-times: `gte` the start of the first day and `lt` the start of the day after the last (instants in the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone), else the browser's); [quick ranges](https://irisvn.github.io/RustCMS/admin/tables.html#date-presets) |
 
 Filters take `.label("…")`. The panel's select sends one value; an API client
 may send several (`filter[status][in]=active,withdrawn`). Several filters
@@ -8793,6 +8909,61 @@ adds a last choice for records without a value. It is sent as `~none` in the
 list (`filter[collection][in]=~none`, or `~none,covers` for either) and
 matched as `IS NULL` (in a JSON list too). Without
 `.none(..)`, `~none` is compared as any other value.
+
+### Default values
+
+```rust
+use rustcms::admin::DateRange;
+
+SelectFilter::make("status").options([("draft", "Draft"), ("published", "Published")]).default(["published"]),
+TernaryFilter::make("featured").default(true),
+DateRangeFilter::make("published_at").default(DateRange::this_year()),
+```
+
+`.default(..)` sets the value a list starts with when it opens from a link
+without filters, search or trash choice (the menu, a record's way back): the panel writes it into
+the URL, then it is a filter like any other, counted, exported, changed or
+cleared by the user. When the user clears the last filter, the list stays
+unfiltered on reload (`filters=none` in the URL) until it is opened again
+from the menu or a record's way back. The [Admin API](https://irisvn.github.io/RustCMS/reference/admin-api.html#lists) applies no
+default: a client gets what it asks for.
+
+A `SelectFilter` takes one of its options (`~none` with `.none(..)`), a
+`TernaryFilter` `true` or `false`, a `DateRangeFilter` a `DateRange`:
+
+| `DateRange` | Days |
+|---|---|
+| `today()` | today |
+| `this_week()` | Monday to Sunday of this week |
+| `this_month()` | the whole month |
+| `this_year()` | 1 January to 31 December |
+| `last_days(n)` | today and the `n − 1` days before |
+| `between(from, until)`, `from(d)`, `until(d)` | fixed days (`NaiveDate`), both included |
+
+Relative ranges are worked out by the browser from today in the panel's
+[time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) (else the browser's). A default hides the records
+outside it: `this_year()` on `published_at` hides records without a date.
+
+The demo's posts list starts on this year's posts (`published_at` in the
+[full example](https://irisvn.github.io/RustCMS/admin/tables.html#full-example)); its filters show the range and the quick
+ranges under it, as in the picture at the top of this page.
+
+### Date presets
+
+A date range filter offers quick-range buttons under its two days: today,
+last 7 days, last 30 days, this month and this year. `.presets([..])` sets
+others, in order; `[]` offers none:
+
+```rust
+DateRangeFilter::make("due_on").presets([
+    DateRange::this_week(),
+    DateRange::last_days(90),
+    DateRange::between(start, end).label("Spring term"),
+]),
+```
+
+The panel names relative ranges in the user's language; `.label("…")` is
+translated like other labels (fixed ranges without one show their days).
 
 ## Search, sorting and pages
 
@@ -8856,9 +9027,23 @@ may not read are left out, and so is a default sort on such a field.
 The boot stops when:
 
 - a column is not a field, or is an encrypted field;
+- an [image column](https://irisvn.github.io/RustCMS/admin/tables.html#images) is not on a `media()` or `media_list()` field,
+  takes options, a color, `raw()`, a date format, a count or a custom cell, or
+  has a size outside 16–160 or a limit outside 1–10 (or on a single `media()`
+  field); `size()` or `limit()` is given to another column, a relation count
+  included;
 - a filter's field is not `.filterable()`;
 - a filter with `.none(..)` is not a `SelectFilter` on a nullable column, or is
   on a `belongs_to` field;
+- a filter's [default](https://irisvn.github.io/RustCMS/admin/tables.html#default-values) does not suit its type or its column
+  (yes or no on a boolean column, a range on a date, date-time or instant
+  column), is not exactly one of a select filter's options (not empty, without
+  a comma or surrounding spaces, a value of the column), or is on a
+  `belongs_to` filter; the defaults together make more than 10 conditions (a
+  range counts one per end); `.presets(..)` is given to a filter that is not a
+  date range, or to one whose column is not a date, date-time or instant;
+  `DateRange::last_days(n)` outside 1 to 36,600, `between` with `from` after
+  `until`, or a fixed day outside the years 0 to 9999;
 - the default sort's field is not `.sortable()`;
 - a cell name is not `vendor/name` (each part 1 to 32 characters of `a-z`,
   `0-9` and `-`), or its props exceed 4 KiB;
@@ -9136,7 +9321,7 @@ A form can mix field kinds:
 | `integer` | a 32-bit integer (JSON number) |
 | `boolean` | `true` / `false` |
 | `date` | `"YYYY-MM-DD"` |
-| `datetime` | a point in time, entered in UTC (the input says so) like a form's `DateTimePicker` of an instant column; sent as RFC 3339 and given to the handler in UTC: `"2026-10-12T02:30:00Z"` (`chrono::DateTime::parse_from_rfc3339`) |
+| `datetime` | a point in time, entered like a form's `DateTimePicker` of an instant column: in the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone), else in UTC (the input names it); sent as RFC 3339 and given to the handler in UTC: `"2026-10-12T02:30:00Z"` (`chrono::DateTime::parse_from_rfc3339`) |
 | `belongs_to(field, target)` | the key of a record of `target` the user may view, as text (`"12"`, a UUID) |
 
 Every field takes `.label(…)` (default: the name in words), `.help(…)`,
@@ -10060,7 +10245,10 @@ schema's `abilities.export` says whether the current user has it.
   Encrypted fields are never exported.
 - Values in the [wire format](https://irisvn.github.io/RustCMS/reference/wire-format.html): 64-bit integers
   and decimals as written, booleans `true` / `false`, JSON as its text. An
-  empty cell is `null`, `""` an empty text.
+  empty cell is `null`, `""` an empty text. Instants are RFC 3339 with the
+  offset of the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) (`Z` without one):
+  the same instant, read back by an import as it is. The file is named
+  `posts-YYYY-MM-DD.csv`, today in that zone.
 - Text that a spreadsheet would run as a formula (starting with `=`, `+`,
   `-`, `@`, also after spaces, or with a tab or line break) is written with a
   leading `'`. Numbers and dates are written as they are. Such a cell keeps
@@ -10560,7 +10748,7 @@ indexed with the upload time).
 ## The image viewer
 
 A click on an image opens it over the page, wherever the panel shows one: the
-fields of a form, `MediaEntry` on a view page, images in rich text read on a
+fields of a form, [image columns](https://irisvn.github.io/RustCMS/admin/tables.html#images) of lists, `MediaEntry` on a view page, images in rich text read on a
 view page, the Media page and its records, and the picker's magnifier. The
 viewer:
 
@@ -10674,7 +10862,8 @@ Media trashed later shows as unavailable in records that reference it.
 
 A referenced file the user cannot load (missing, trashed, or not visible
 to them) shows as a "File unavailable" chip, in file fields and in rich
-text alike.
+text alike. In lists, `ImageColumn::make("cover")` shows a media field's
+images ([image columns](https://irisvn.github.io/RustCMS/admin/tables.html#images)).
 
 Files and documents in [repeater rows](https://irisvn.github.io/RustCMS/admin/forms.html#repeaters) are checked the
 same way, once per save with the record's own: a JSON row's file upload takes
@@ -14370,7 +14559,8 @@ then sends the language it shows (`X-Rustcms-Locale`) with every request,
 and labels come back in that language, so what a tab caches always matches
 what it shows (another tab may have just switched). Record pages and the
 dashboard's recent-records widget format dates in that language too:
-instants in the browser's time zone, which is named; dates and local
+instants in the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) if it has one, else
+the browser's, which is named; dates and local
 date-times as stored ([inputs](https://irisvn.github.io/RustCMS/admin/forms.html#inputs)).
 
 The choice is saved with `POST {admin}/api/auth/locale {"locale": "vi"}`
@@ -16149,7 +16339,7 @@ behalf of the user who dispatched it.
 
 | Permission | Shows |
 |---|---|
-| `audit.view_all` | **System → Audit log**: every entry, newest first, filtered by event, subject, user and time. Meant for auditors: no row is hidden from them. |
+| `audit.view_all` | **System → Audit log**: every entry, newest first, filtered by event, subject, user and time (From and To are date-times of the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone), the browser's without one). Meant for auditors: no row is hidden from them. |
 | `audit.view_auth` | with `audit.view_all`: also sign-in, sign-out, token and JWT entries (`auth.*`, `jwt.*`, `token.*`), and the client address and browser of every entry |
 | `audit.view` | **History** on a record's page, for records the user may view (scope and policy, as the page itself) |
 
@@ -20170,7 +20360,11 @@ does not surprise you in production.
   records with more than 100 links; belongs-to-many to the same resource, two
   relations over one pivot table, or to a resource declaring `lock_parent`.
 - Excel files; dashboard widgets with sums or averages (widgets count or list
-  records); charts in time zones other than UTC.
+  records).
+- The rare historic days whose midnight, in the panel's time zone, fell inside
+  a change of the clocks that began the evening before: the day starts as late
+  as the change is long (01:00 for a change from 23:30 to 00:30), so its first
+  minutes count in the day before.
 - Email verification flows (invitations mark the address verified).
 - Mail rate limits shared between instances (`max_per_minute` counts per
   process); DKIM signing; attachments.

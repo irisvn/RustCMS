@@ -83,7 +83,7 @@ fn form() -> Form {
 | `SelectInput` | static `.options([(value, label)])`, options [computed on the server](https://irisvn.github.io/RustCMS/admin/forms.html#options-computed-on-the-server), or the records of a `belongs_to` field |
 | `Toggle`, `Checkbox` | booleans (three states when nullable) |
 | `CheckboxList` | a JSON list of option values (`.options(…)`) |
-| `DatePicker`, `DateTimePicker` | dates, local date-times and instants (only instants are edited in UTC, local date-times as stored; shown on the record's page in the user's language, instants in their time zone, which is named) |
+| `DatePicker`, `DateTimePicker` | dates, local date-times and instants (instants are edited in the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone), else in UTC, local date-times as stored; shown on the record's page in the user's language, instants in the panel's time zone, else the user's, which is named) |
 | `Hidden` | a value the user does not edit |
 | `KeyValue` | a JSON object of text values ([below](https://irisvn.github.io/RustCMS/admin/forms.html#key-value)) |
 | `FileUpload`, `RichEditor` | [media and rich text](https://irisvn.github.io/RustCMS/admin/media.html) |
@@ -705,7 +705,9 @@ Repeater::make("faq")
   an RFC 3339 instant for `DateTimePicker`, an object of text for `KeyValue`,
   any JSON for `CustomInput`, a file id (a list with `.multiple`) for
   `FileUpload`, a document for `RichEditor`, and a list for a nested
-  `Repeater` (three deep at most). Empty inputs are left out of the row.
+  `Repeater` (three deep at most). Empty inputs are left out of the row. A
+  row's input names do not start with `~` (the panel keeps its own data
+  there; the boot stops otherwise).
 - **Files and documents in rows** are checked as a field's on every write:
   each file must be in the media library, visible to the user, of an accepted
   type and size; a document is checked as rich text, and its images as files.

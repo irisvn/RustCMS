@@ -64,8 +64,8 @@ Widget::stat("published", "posts").label("Published").filter("published", Filter
 
 | Widget | Shows |
 |---|---|
-| `Widget::stat(name, resource)` | how many records the user may list; with `compare_last_days(days, date)` (1 to 3,660 days), those whose `date` is in the last `days`, against the `days` before |
-| `Widget::chart(name, resource, date)` | records per `Bucket::Day` (default), `Week` (ISO, from Monday) or `Month`, by the date field `date`, for the `last(n)` buckets (1 to 60, default 14), in UTC |
+| `Widget::stat(name, resource)` | how many records the user may list; with `compare_last_days(days, date)` (1 to 3,660 days), those whose `date` is in the last `days`, against the `days` before (calendar days of the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone): across a change of the clocks, a day ago is the same time yesterday) |
+| `Widget::chart(name, resource, date)` | records per `Bucket::Day` (default), `Week` (ISO, from Monday) or `Month`, by the date field `date`, for the `last(n)` buckets (1 to 60, default 14), in days of the panel's [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) (UTC without one) |
 | `Widget::recent(name, resource)` | the first `limit(n)` records (1 to 20, default 5) of the list in `sort` order (default: the table's `default_sort`), with `columns`, shown as the resource shows them (option labels, the table column's custom cell or badge, dates as the table shows them, related records by title) |
 
 Every widget also takes:
@@ -94,8 +94,11 @@ list's own query (its scope's joins and `DISTINCT` hold). When it decides per
 record, and for dated counts on SQLite, whose dates are text, each candidate
 is read back and checked, at most 10,000. Beyond that the widget says
 *too many records* instead of a wrong number: narrow it with a filter.
-Trashed records are never counted. Over a date-only field, periods are whole
-UTC days: "the last 30 days" are today and the 29 days before.
+Trashed records are never counted. Days are those of the panel's
+[time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone), UTC without one: a chart's buckets start at
+its midnights, and dates and local date-times (which have no zone) are
+compared with its clock. Over a date-only field, periods are whole days: "the
+last 30 days" are today and the 29 days before.
 
 ## Checked at boot
 
@@ -117,7 +120,8 @@ These stop the boot with a message naming the widget:
 | GET | `/admin/api/dashboard/widgets/{name}` | `{kind: "stat", value, previous?}`, `{kind: "chart", buckets: [{start, count}]}`, `{kind: "recent", columns, records}` or `{kind: "too_many"}` |
 
 - Counts are integer strings. A chart bucket's `start` is its first day,
-  `YYYY-MM-DD` in UTC; buckets come oldest first.
+  `YYYY-MM-DD` in the panel's time zone (UTC without one); buckets come
+  oldest first.
 - A recent record is `{key, title?, values, data}`: `values` holds the text
   of each column, `data` the values in wire format (readable fields only).
   Columns are `{name, label, valueType?, options?, column?}`.

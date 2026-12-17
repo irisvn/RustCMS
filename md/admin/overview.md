@@ -58,6 +58,8 @@ pub fn provider() -> AdminProvider {
         .brand("demo")
         // The site's name, once set in Settings → Site (runtime branding).
         .branding(crate::admin::branding::SiteBranding)
+        // Instants are shown, entered and filtered in this zone (the database keeps UTC).
+        .timezone("Asia/Ho_Chi_Minh")
         .media()
         .media_hook(crate::admin::media_hooks::MediaChanges)
         // Collections sort the library: files uploaded through a field that
@@ -147,6 +149,8 @@ pub fn provider() -> AdminProvider {
 | `extension_script_v2(name, js, requires)` | a script built with the SDK ([React pages](https://irisvn.github.io/RustCMS/admin/react-pages.html)) |
 | `extension_timeout(duration)` | how long the panel waits for each extension script: 1 to 60 seconds, default 10 |
 | `translations(locale, toml)` | your labels in another language ([i18n](https://irisvn.github.io/RustCMS/admin/i18n.html)) |
+| `date_format(pattern)`, `datetime_format(pattern)` | how dates and date-times are shown ([date formats](https://irisvn.github.io/RustCMS/admin/tables.html#date-formats)) |
+| `timezone(name)` | the IANA [time zone](https://irisvn.github.io/RustCMS/admin/tables.html#time-zone) instants are shown, entered and filtered in (`"Asia/Ho_Chi_Minh"`) |
 
 The panel itself is written in English (`en`) and Vietnamese (`vi`); a locale
 in `app.locales` outside these stops the boot.
